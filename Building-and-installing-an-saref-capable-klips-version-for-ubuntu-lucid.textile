@@ -1,0 +1,421 @@
+h1. Ubuntu Kernel patching and packaging
+
+This guide documents the patching and packaging process of an official Ubuntu kernel including custom patches for SAref support. The base kernel version is from Ubuntu Lucid 10.04 LTS.
+Prerequisites
+
+h2. Install the "build" dependencies
+
+<pre>
+apt-get install fakeroot build-essential crash kexec-tools makedumpfile kernel-wedge \
+git-core libncurses5 libncurses5-dev libelf-dev asciidoc binutils-dev
+</pre>
+
+h2. Install the "kernel and/or kernel module" build dependencies
+
+For the kernel compilation :
+
+<pre>
+apt-get build-dep --no-install-recommends linux-image-$(uname -r)
+</pre>
+
+For the IPsec deb package :
+
+<pre>
+apt-get install module-assistant
+</pre>
+
+h2. Get the kernel sources
+
+<pre>
+export BUILD_ROOT="/vol/kernel-ubuntu-saref/ubuntu-lucid" 
+mkdir -p $BUILD_ROOT && cd $BUILD_ROOT
+</pre>
+
+Only run this for the first time 
+
+<pre>
+git clone git://kernel.ubuntu.com/ubuntu/ubuntu-lucid.git .
+</pre>
+
+Otherwise just update the tree
+
+<pre>
+git reset --hard
+git clean -xdf
+git checkout master
+</pre>
+
+If building a SAref kernel only (no OCF)
+
+<pre>
+git branch -D saref
+</pre>
+
+or if building a SAref+OCF kernel
+
+<pre>
+git branch -D saref+ocf
+</pre>
+
+*note:* If this is your first time preparing (after git cloning the tree in the steps above), it is not necessary to run the git branch delete "-D" command. 
+Especially for those new to git, if you do delete in such a scenario, it is *normal* to expect an error message such as, respectively:
+
+<pre>
+error: branch 'saref' not found.
+error: branch 'saref+ocf' not found.
+</pre>
+
+Regardless if you chose saref only or saref+ocf, continue with these git pull and fetch commands:
+
+<pre>
+git pull
+git fetch -t
+</pre>
+
+h2. Get the latest official Ubuntu kernel 
+
+Branch using the latest stable version published by Ubuntu (to see available one look in *debian.master/changelog*) into a SAref branch.
+The tag to branch from is usually latest entry in *debian.master/changelog* that is *not* UNRELEASED. This must be *2.6.32-XX.XX* to be an official Ubuntu Lucid kernel.
+
+
+If building a SAref kernel only (no OCF)
+
+<pre>
+git checkout Ubuntu-2.6.32-33.69 -b saref
+</pre>
+
+or if building a SAref+OCF kernel
+
+<pre>
+git checkout Ubuntu-2.6.32-33.69 -b saref+ocf
+</pre>
+
+h2. Optain SAref patches from Xelerance
+
+<pre>
+export RELEASE="2.6.35dr1"
+</pre>
+
+<pre>
+export OPENSWAN_DIR="/vol/openswan-debs"
+export FTP_PATH=$(echo $RELEASE | awk '{ if ($1 ~ "rc") print "testing"; else if ($1 ~ "dr") print "development";}')
+mkdir -p $OPENSWAN_DIR ; cd $OPENSWAN_DIR
+wget ftp://ftp.openswan.org/openswan/$FTP_PATH/openswan-$RELEASE.tar.gz{,.asc}
+gpg --verify openswan-$RELEASE.tar.gz.asc && tar -xf openswan-$RELEASE.tar.gz
+</pre>
+
+Apply first patch
+
+<pre>
+cd $BUILD_ROOT
+patch -p1 < $OPENSWAN_DIR/openswan-$RELEASE/patches/kernel/2.6.32/0001-SAREF-add-support-for-SA-selection-through-sendmsg.patch
+</pre>
+
+<pre>
+patching file include/linux/in.h
+patching file include/net/ip.h
+patching file include/net/xfrm.h
+patching file net/ipv4/Kconfig
+patching file net/ipv4/icmp.c
+patching file net/ipv4/ip_output.c
+Hunk #3 succeeded at 964 (offset 9 lines).
+Hunk #4 succeeded at 1383 (offset 10 lines).
+patching file net/ipv4/ip_sockglue.c
+patching file net/ipv4/raw.c
+patching file net/ipv4/udp.c
+</pre>
+
+Commit changes
+
+<pre>
+git commit -a -m "SAref patch 0001 applied"
+</pre>
+
+Apply second patch
+
+<pre>
+patch -p1 < $OPENSWAN_DIR/openswan-$RELEASE/patches/kernel/2.6.32/0002-SAREF-implement-IP_IPSEC_BINDREF.patch
+</pre>
+
+<pre>
+patching file include/linux/in.h
+patching file include/net/sock.h
+patching file include/net/xfrm.h
+patching file net/core/sock.c
+Hunk #1 succeeded at 1412 (offset 4 lines).
+patching file net/ipv4/ip_sockglue.c
+patching file net/ipv4/tcp.c
+Hunk #1 succeeded at 689 (offset 4 lines).
+patching file net/ipv4/tcp_output.c
+Hunk #3 succeeded at 2382 (offset 3 lines).
+</pre>
+
+Commit changes
+
+<pre>
+git commit -a -m "SAref patch 0002 applied"
+</pre>
+
+Edit the file *net/Makefile* to include KLIPS
+
+<pre>
+sed -i '/^obj-$(CONFIG_XFRM).*xfrm\/$/  aobj-$(CONFIG_KLIPS)\t\t+= ipsec\/' net/Makefile
+</pre>
+
+Commit changes
+
+<pre>
+git commit -a -m "Fix net/Makefile to include KLIPS"
+</pre>
+
+Enable CONFIG_KLIPS
+
+<pre>
+cat << EOF | tee -a debian.master/config/config.common.ubuntu >> debian.master/config/config.common.ports
+CONFIG_KLIPS=m
+CONFIG_KLIPS_IPIP=y
+CONFIG_KLIPS_AH=y
+CONFIG_KLIPS_AUTH_HMAC_MD5=y
+CONFIG_KLIPS_AUTH_HMAC_SHA1=y
+CONFIG_KLIPS_ESP=y
+CONFIG_KLIPS_ALG=y
+CONFIG_KLIPS_ENC_3DES=y 
+CONFIG_KLIPS_ENC_AES=y
+CONFIG_KLIPS_ENC_CRYPTOAPI=n
+CONFIG_KLIPS_IPCOMP=y
+CONFIG_KLIPS_DEBUG=y
+CONFIG_KLIPS_IF_MAX=64
+CONFIG_INET_IPSEC_SAREF=y
+EOF
+</pre>
+
+Commit changes
+
+<pre>
+git commit -a -m "Enable module support for KLIPS"
+</pre> 
+
+
+h2. Obtain the OCF patch (optional)
+
+Apply first OCF patch
+
+<pre>
+wget -O ocf-linux-20110720.tar.gz  http://sourceforge.net/projects/ocf-linux/files/ocf-linux/20110720/ocf-linux-20110720.tar.gz/download
+tar zxvf ocf-linux-20110720.tar.gz
+patch  -p1 -s < ocf-linux-20110720/patches/linux-2.6.33-ocf.patch 
+cp -a ocf-linux-20110720/ocf crypto/
+</pre>
+
+Commit changes
+
+<pre>
+git add crypto/ocf/
+git commit -a -m "OCF patch applied"
+</pre>
+
+
+Enable CONFIG_OCF_OCF
+
+<pre>
+cd $BUILD_ROOT
+cat << EOF | tee -a debian.master/config/config.common.ubuntu >> debian.master/config/config.common.ports
+CONFIG_OCF_OCF=y
+EOF
+</pre>
+
+Commit changes
+
+<pre>
+git commit -a -m "Enable builtin support for OCF"
+</pre>
+
+Enable CONFIG_KLIPS_OCF
+
+<pre>
+cat << EOF | tee -a debian.master/config/config.common.ubuntu >> debian.master/config/config.common.ports
+CONFIG_KLIPS_OCF=y
+EOF
+</pre>
+
+Commit changes
+
+<pre>
+git commit -a -m "Enable OCF support in KLIPS"
+</pre>
+
+Enable CRYPTOAPI
+
+<pre>
+sed -i 's/^CONFIG_KLIPS_ENC_CRYPTOAPI=.*/CONFIG_KLIPS_ENC_CRYPTOAPI=y/' debian.master/config/config.common.ubuntu debian.master/config/config.common.ports
+</pre>
+
+Commit changes
+
+<pre>
+git commit -a -m "Enable CRYPTOAPI support in KLIPS"
+</pre>
+
+Enable some OCF driver modules :
+
+<pre>
+cat << EOF | tee -a debian.master/config/config.common.ubuntu >> debian.master/config/config.common.ports
+CONFIG_OCF_RANDOMHARVEST=y
+CONFIG_OCF_FIPS=y
+CONFIG_OCF_CRYPTODEV=m
+CONFIG_OCF_CRYPTOSOFT=m
+CONFIG_OCF_SAFE=m
+CONFIG_OCF_IXP4XX=n
+CONFIG_OCF_IXP4XX_SHA1_MD5=n
+CONFIG_OCF_HIFN=n
+CONFIG_OCF_HIFNHIPP=n
+CONFIG_OCF_TALITOS=n
+CONFIG_OCF_EP80579=m
+CONFIG_OCF_CRYPTOCTEON=n
+CONFIG_OCF_KIRKWOOD=n
+CONFIG_OCF_C7108=n
+CONFIG_OCF_UBSEC_SSB=n
+CONFIG_OCF_OCFNULL=m
+CONFIG_OCF_BENCH=m
+EOF
+</pre>
+
+*Note*: CONFIG_OCF_C7108, CONFIG_OCF_IXP4XX, CONFIG_OCF_KIRKWOOD, CONFIG_OCF_HIFN, CONFIG_OCF_TALITOS and CONFIG_OCF_CRYPTOCTEON are known to fail to build.
+
+Commit changes
+
+<pre>
+git commit -a -m "Enable some OCF driver modules"
+</pre>
+
+Check for eventual misconfiguration :
+
+*Note* : Check *debian.master/config/config.common.ubuntu* and *debian.master/config/config.common.ports* to identify eventual duplicates. Watch out for cryptoapi as it must be =y for OCF and =n otherwise.
+
+<pre>
+for f in debian.master/config/config.common.ubuntu debian.master/config/config.common.ports ; do cut -d= -f1 $f | grep -v "^#$" | sort | uniq -d ; done
+</pre>
+
+
+Update the changelog by editing *debian.master/changelog* to look like this :
+
+<pre>
+linux (2.6.32-33.69saref1) lucid; urgency=low
+
+  * SAref patches 0001 and 0002 applied
+  * Modularized KLIPS
+
+ -- Simon Deziel <simon@xelerance.com>  Mon, 11 Jul 2011 16:25:26 -0400
+
+</pre>
+
+or like this for OCF enabled builds :
+
+<pre>
+linux (2.6.32-33.69ocf+saref1) lucid; urgency=low
+
+  * SAref patches 0001 and 0002 applied
+  * Modularized KLIPS
+  * OCF patches applied
+  * Enable OCF support in KLIPS
+  * Enable some OCF drivers
+
+ -- Simon Deziel <simon@xelerance.com>  Mon, 11 Jul 2011 16:25:26 -0400
+
+</pre>
+
+*Note*: when the version number is appended with "saref1" (or "ocf+saref1") this make sure that our kernel will supersedes the official Ubuntu kernel with the same version number.
+
+Commit changes
+
+<pre>
+git commit -m "Update changelog to supersedes official Ubuntu kernel" debian.master/changelog
+</pre>
+
+
+h2. Compile the kernel
+
+Start a screen as the following steps will take time
+
+<pre>
+screen -S kernel-build
+</pre>
+
+Compile the kernel (for amd64)
+
+<pre>
+fakeroot debian/rules clean
+skipabi=true skipmodule=true fakeroot debian/rules binary-indep
+skipabi=true skipmodule=true fakeroot debian/rules binary-perarch
+time skipabi=true skipmodule=true fakeroot debian/rules binary-server
+</pre>
+
+*Note*: According to https://wiki.ubuntu.com/KernelTeam/KernelMaintenance#Overriding%20module%20check%20failures skipmodule=true will only skip check for missing modules
+
+Compile the kernel (for i386)
+
+<pre>
+fakeroot debian/rules clean
+skipabi=true skipmodule=true fakeroot debian/rules binary-indep
+skipabi=true skipmodule=true fakeroot debian/rules binary-perarch
+time skipabi=true skipmodule=true fakeroot debian/rules binary-generic-pae
+</pre>
+
+*Note*: It is also possible to build for "binary-generic" (no PAE support) but this provides a less secure kernel. Ubuntu 32bit PAE kernels provide an emulation of the NX bit for greater security. Some VIA CPUs and Pentium M are known to lack this feature.
+
+h2. Install the kernel
+
+On amd64 systems
+
+<pre>
+cd ..
+dpkg -i linux-headers-2.6.32-33_2.6.32-33.69ocf+saref1_all.deb linux-headers-2.6.32-33-server_2.6.32-33.69ocf+saref1_amd64.deb linux-image-2.6.32-33-server_2.6.32-33.69ocf+saref1_amd64.deb
+</pre>
+
+On i386 systems
+
+<pre>
+cd ..
+dpkg -i linux-headers-2.6.32-25_2.6.32-25.44saref1_all.deb linux-headers-2.6.32-25-generic-pae_2.6.32-25.44saref1_i386.deb linux-image-2.6.32-25-generic-pae_2.6.32-25.44saref1_i386.deb
+</pre>
+
+Test the new kernel by rebooting into it.
+
+h2. Build the IPsec module deb package (aka "kmod" package)
+
+*important note*: optionally, instead of building the "kmod" package individually, +installing+ the dkms-module will build the kmod module automatically on your behalf (which is useful in the event the pre-made deb binary package from Xelerance for the version of Openswan you needs is not readily available on the Xelerance FTP server). Quoting LetoTo:
+
+<pre>
+(dkms-module package is a method for  shipping/recompiling kernel modules that work on custom kernels, as opposed to kmod- packages)
+</pre>
+
+Linux kernels patched to accommodate SAref or SAref+OCF are " _custom kernels_ ". The advantage of dkms packages is that they can be installed on other (not just patched) kernels (as long as there is a compile environment with the requisite tools for compiling), whereas the kmods built on a customize kernel are specific to that customized kernel and not transportable to other kernels. 
+
+To build the dkms-package see this page in the Wiki:
+
+     https://gsoc.xelerance.com/projects/openswan/wiki/Building_and_installing_DebianUbuntu_packages_from_source
+
+or proceed with building the IPsec module deb "kmod" package ... 
+
+Get the openswan-modules-source from the FTP :
+
+<pre>
+export RELEASE="2.6.33"
+export DEBIAN_VER=$(echo $RELEASE | sed -e "s/\([0-9]\{1,3\}\)\.\([0-9]\{1,3\}\)\.\([0-9]\{1,3\}\)\(.*\)/\1.\2.\3~\4/" -e "s/~$//")
+cd /tmp && wget ftp://ftp.openswan.org/openswan/binaries/ubuntu/openswan-modules-source_${DEBIAN_VER}-1xelerance1_all.deb
+dpkg -i /tmp/openswan-modules-source_${DEBIAN_VER}-1xelerance1_all.deb
+</pre>
+
+Build the kmod package :
+
+<pre>
+module-assistant prepare
+module-assistant build openswan
+</pre>
+
+The resulting package will be under */usr/src*. Install it and insert the ipsec to test it :
+
+<pre>
+dpkg -i /usr/src/openswan-modules-2.6.32-25-server_2.6.30~rc1-1xelerance1+2.6.32-25.44saref1_all.deb
+modprobe ipsec && modinfo ipsec
+</pre>
