@@ -2,7 +2,7 @@ h1.  Hardware Crypto Acceleration
 
 There are two methods for crypto hardware acceleration. The most complete one is the Open Cryptographic Framework ("OCF"), a port of the OpenBSD code. A newer more native implementation is the CryptoAPI async interface. The latter implementation is still extremely limited. It does not have many drivers yet nor a rich API for userland. It is currently recommended to use OCF for crypto acceleration.
 
-h1. OCF http://ocf-linux.sourceforge.net/
+*OCF http://ocf-linux.sourceforge.net/*
 
 h2. supported hardware
 
