@@ -1,6 +1,6 @@
 h1. Juniper NAT-IPsec hack 
 
-H1. Example Juniper deployment:
+h1. Example Juniper deployment:
 
 [192.168.1.1 OSW a.b.c.d] ==== internet ==== [e.f.g.h JUNIPER 10.1.2.3] 10.1.2.7/32   172.16.0.0/24
 
