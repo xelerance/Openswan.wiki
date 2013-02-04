@@ -1,0 +1,197 @@
+h1. L2TPIPsec configuration using openswan and xl2tpd
+
+To run an L2TP/IPsec server you need to configure a few compontents
+* openswan
+* xl2tpd
+* ppp
+* system networking and firewalling
+
+This design assumes you are using NAT on the VPN gateway but of course this does not have to be the case if you connect to an office network where you want to access internal IP addresses. In that case, the corporate network should NAT you later on automatically. We are going to let xl2tpd manage the IP POOL, though you can have a pppd module (eg radius or ldap) handle that part if you wish. We will use PreSharedKeys, but you can of course also use X.509 certificates.
+
+These configuration files come from "l2tp.nohats.ca" which lives at 193.110.157.131 and will use 10.254.253.0/24 to assign IPs on L2TP/IPsec tunnels to roadwarriors.
+
+h1. openswan configuration
+
+You need to configure /etc/ipsec.secrets for the preshared key and /etc/ipsec.conf for the configuration of the tunnel
+
+<pre>
+# /etc/ipsec.secrets
+193.110.157.148 %any  0.0.0.0: PSK "test"
+</pre>
+
+<pre>
+# /etc/ipsec.conf
+version	2.0	# conforms to second version of ipsec.conf specification
+
+config setup
+        nat_traversal=yes
+        virtual_private=%v4:192.168.0.0/16,%v4:10.0.0.0/8,%v4:172.16.0.0/12,%v4:25.0.0.0/8,%v4:!10.254.253.0/24
+        protostack=netkey
+        #protostack=mast  # used for SAref + MAST only
+        interfaces="%defaultroute"
+        oe=off
+
+conn l2tp-psk
+        authby=secret
+        pfs=no
+        auto=add
+        rekey=no
+        # overlapip=yes   # for SAref + MAST
+        # sareftrack=yes  # for SAref + MAST
+        type=transport
+        left=193.110.157.148
+        leftprotoport=17/1701
+        #
+        # The remote user.
+        #
+        right=%any
+        rightprotoport=17/%any
+        rightsubnet=vhost:%priv,%no
+</pre>
+
+h1. xl2tpd configuration
+
+All configurations for xl2tpd live in /etc/xl2tpd/xl2tpd.conf
+
+<pre>
+; /etc/xl2tpd/xl2tpd.conf
+;
+
+[global]
+; you cannot leave out listen-addr, causes possible wrong src ip on return packets
+listen-addr = 193.110.157.148 
+; ipsec saref = yes   ; For SAref + MAST only
+; debug tunnel = yes
+
+[lns default]
+ip range = 10.254.253.128-10.254.253.250
+local ip = 10.254.253.1
+assign ip = yes
+require chap = yes
+refuse pap = yes
+require authentication = yes
+name = OpenswanVPN
+ppp debug = yes
+pppoptfile = /etc/ppp/options.xl2tpd
+length bit = yes
+</pre>
+
+h1. ppp configuration
+
+Set proper values for the options file used by pppd. Especially important is the smaller mtu/mru settings.
+Below follows the /etc/ppp/options.xl2tpd file:
+
+<pre>
+ipcp-accept-local
+ipcp-accept-remote
+ms-dns  193.110.157.123
+noccp
+auth
+crtscts
+idle 1800
+mtu 1200
+mru 1200
+nodefaultroute
+debug
+lock
+proxyarp
+connect-delay 5000
+</pre>
+
+And the /etc/ppp/chap-secrets file. Note that you can assign from a pool (the /25 below) or give people a static IP. In this example the static ip is assigned from the range 10.254.253.1-127. Note that this range is OUTSIDE the range specified in xl2tpd above. If you overlap, your static IP will also get assigned randomly by xl2tpd for the pool and would cause a conflict.
+
+<pre>
+# /etc/pp/chap-secrets
+# Secrets for authentication using PAP
+# client        server  secret     IP addresses
+test            *       "test"     10.254.253.128/25
+*               test    "test"     10.254.253.128/25
+test2           *       "test"     10.254.253.128/25
+*               test2   "test"     10.254.253.128/25
+boss            *       "test"     10.254.253.2
+*               boss    "test"     10.254.253.2
+</pre>
+
+h1. system configuration
+
+Most important is /etc/sysctl.conf:
+
+<pre>
+# /etc/sysct.conf
+# only values specific for ipsec/l2tp functioning are shown here. merge with existing file
+net.ipv4.ip_forward = 1
+net.ipv4.conf.default.rp_filter = 0
+net.ipv4.conf.default.accept_source_route = 0
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.default.send_redirects = 0
+net.ipv4.icmp_ignore_bogus_error_responses = 1
+</pre>
+
+I used no firewall rules except the NAT rule. You might want to tighten it down more
+<pre>
+-bash-3.2# iptables -L -n
+Chain INPUT (policy ACCEPT)
+target     prot opt source               destination         
+
+Chain FORWARD (policy ACCEPT)
+target     prot opt source               destination         
+
+Chain OUTPUT (policy ACCEPT)
+target     prot opt source               destination         
+-bash-3.2# iptables -t nat -L -n
+Chain PREROUTING (policy ACCEPT)
+target     prot opt source               destination         
+
+Chain POSTROUTING (policy ACCEPT)
+target     prot opt source               destination         
+MASQUERADE  all  --  10.254.253.0/24      0.0.0.0/0           
+
+Chain OUTPUT (policy ACCEPT)
+target     prot opt source               destination         
+
+</pre>
+
+h1. setsockopt recvref 22: Protocol not available
+
+If you see this error, you might have an xl2tpd and openswan that are out of sync in trying to determine IPsec SAref tracking socket option number. The number 22 is the old value used. The new value is 30. The easiest solution is to upgrade to xl2tpd 1.3.1 which allows you to specify the number:
+
+<pre>
+ipsec refinfo = 30
+</pre>
+
+Then you can set it to 22 or 30, depending on your SAref kernel patch
+
+h1. Using SAref tracking and the MAST IPsec stack
+
+With SArefs you can support overlapping IP assignments from behind different and the same NAT routers:
+
+See: [http://www.openswan.org/docs/ipsecsaref.png IPsec SAref tracking] 
+
+If you are using an SAref kernel with the MAST stack, then check the above entries for the comments and enable those as well.
+To see if you kernel supports SAref, run ipsec verify:
+
+<pre>
+-bash-3.2# ipsec verify
+Checking your system to see if IPsec got installed and started correctly:
+Version check and ipsec on-path                             	[OK]
+Linux Openswan U2.6.35dr1/K2.6.35rc1 (klips)
+Checking for IPsec support in kernel                        	[OK]
+ KLIPS: checking for NAT Traversal support                  	[OK]
+ KLIPS: checking for OCF crypto offload support             	[OK]
+ Kernel: IPsec SAref kernel support                         	[OK]
+ Kernel: IPsec SAref Bind kernel support                    	[OK]
+Checking that pluto is running                              	[OK]
+ Pluto listening for IKE on udp 500                         	[OK]
+ Pluto listening for NAT-T on udp 4500                      	[OK]
+Two or more interfaces found, checking IP forwarding        	[OK]
+Checking NAT and MASQUERADEing                              
+Checking for 'ip' command                                   	[OK]
+Checking /bin/sh is not /bin/dash                           	[OK]
+Checking for 'iptables' command                             	[OK]
+Opportunistic Encryption Support                            	[DISABLED]
+</pre>
+
+Note that both "ipsec policy" and "ipsec eroute" do not work for IPsec MAST in transport mode, as used here.
+For now, you can check kernel state using:
+
+<pre>cat /proc/net/ipsec/spi/all </pre>
