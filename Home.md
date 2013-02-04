@@ -6,10 +6,7 @@
 
 [[Commercial Support]]
 
-
 **Building and installing Openswan**
-
-[[Building and Installing from source]]
 
 [[Building and installing Debian/Ubuntu packages from source]]
 
