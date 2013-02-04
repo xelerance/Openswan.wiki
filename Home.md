@@ -6,11 +6,6 @@
 
 [[Commercial Support]]
 
-[[FAQ]]
-
-[[Configuration Examples]]
-
-[[Openswan PGP key]]
 
 **Building and installing Openswan**
 
