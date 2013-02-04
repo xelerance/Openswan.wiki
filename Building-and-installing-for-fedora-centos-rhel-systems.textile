@@ -1,0 +1,7 @@
+h1. Building and Installing for FedoraCentosRHEL systems
+
+You can find source and binary kernel RPMS with the SAref patches for Fedora 16 at
+
+ftp://ftp.openswan.org/openswan/binaries/fedora/16/
+
+These packages were made by "volga629" from the #openswan channel
