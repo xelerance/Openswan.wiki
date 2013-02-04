@@ -1,9 +1,9 @@
-# License 
+h1. License 
 
 Openswan is a free software (also known as open source) implementation of IPsec for the Linux operating system. It is a fork (and continuation) of FreeS/WAN.
 It is licensed under the GNU GPL version 2, see the LICENSE file in the distribution.
 
-## Credits 
+h2. Credits 
 
 The following people have contributed major resources and/or significant patches to Openswan 2.x. There are many more unlisted contributors. If you feel you or your company are missing, please add yourself or contact patrickn@xelerance.com
 
@@ -34,7 +34,7 @@ The following people have contributed major resources and/or significant patches
 
 Openswan is a fork of the FreeS/WAN 2.04 codebase. Please see the doc/CREDITS.freeswan file from FreeS/WAN for details on original work.
 
-# Contributions
+h1. Contributions
 
 The following organizations contributed to Openswan:
 
