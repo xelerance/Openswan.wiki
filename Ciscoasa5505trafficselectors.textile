@@ -1,0 +1,248 @@
+h1. CiscoASA5505TrafficSelectors
+
+*TODO* Clean up ASA config
+
+Thie configuration shows how to connect a Cisco ASA 5505 (76.10.157.76) with internal LAN 192.168.77.0/24 to Openswan (76.10.157.74). The Cisco forwards all port 80 and port 443 traffic over the IPsec tunnel, and will NAT everything else outside the tunnel onto the internet.
+
+Note that the PSK is "test" and all passwords in the Cisco are blanc.
+
+h2. Openswan configuration
+
+<pre>
+conn cisco80
+	also=cisco-base
+	leftprotoport=6/80
+conn cisco443
+	also=cisco-base
+	leftprotoport=6/443
+	
+conn cisco-base
+	sareftrack=yes
+	left=76.10.157.74
+	right=76.10.157.76
+	authby=secret
+	auto=add
+	rekey=no
+	leftsubnet=0.0.0.0/0
+	rightsubnet=vnet:%priv
+	rightprotoport=6/%any
+</pre>
+
+h2. Cisco ASA 5505 configuration
+
+<pre>
+: Saved
+:
+ASA Version 8.2(1) 
+!
+hostname ciscoasa
+domain-name xelerance.com
+enable password 8Ry2YjIyt7RRXU24 encrypted
+passwd 2KFQnbNIdI.2KYOU encrypted
+no names
+!
+interface Vlan1
+ nameif inside
+ security-level 100
+ ip address 192.168.77.1 255.255.255.0 
+!
+interface Vlan2
+ no forward interface Vlan1
+ nameif outside
+ security-level 0
+ ip address 76.10.157.76 255.255.255.240 
+!
+interface Vlan5
+ nameif dmz
+ security-level 50
+ ip address 192.168.1.1 255.255.255.0 
+!
+interface Ethernet0/0
+ switchport access vlan 2
+!
+interface Ethernet0/1
+!
+interface Ethernet0/2
+!
+interface Ethernet0/3
+!
+interface Ethernet0/4
+!
+interface Ethernet0/5
+!
+interface Ethernet0/6
+!
+interface Ethernet0/7
+!
+ftp mode passive
+dns server-group DefaultDNS
+ domain-name xelerance.com
+same-security-traffic permit inter-interface
+same-security-traffic permit intra-interface
+object-group network obj-192.168.77.0
+object-group service obj-tcp-ne-80
+object-group service http tcp
+ description http
+ port-object eq www
+object-group service DM_INLINE_TCP_1 tcp
+ port-object eq www
+ port-object eq https
+ group-object http
+object-group service DM_INLINE_TCP_2 tcp
+ group-object http
+ port-object eq https
+object-group service DM_INLINE_TCP_3 tcp
+ group-object http
+ port-object eq https
+object-group network internal
+ network-object 192.168.77.0 255.255.255.0
+object-group service tcp_81_442 tcp
+ port-object range 81 442
+access-list inside_access_in remark allow all
+access-list inside_access_in extended permit ip any any 
+access-list outside_access_in remark all
+access-list outside_access_in extended permit ip any any 
+
+access-list outside_cryptomap extended permit tcp 192.168.77.0 255.255.255.0 any object-group DM_INLINE_TCP_3 
+access-list everything_but_web extended permit udp object-group internal any 
+access-list everything_but_web extended permit icmp object-group internal any 
+access-list everything_but_web extended permit tcp object-group internal any lt www 
+access-list everything_but_web extended permit tcp object-group internal any object-group tcp_81_442 
+access-list everything_but_web extended permit tcp object-group internal any gt https 
+pager lines 24
+logging enable
+logging asdm informational
+logging host outside 76.10.157.69
+logging debug-trace
+mtu inside 1500
+mtu outside 1500
+mtu dmz 1500
+icmp unreachable rate-limit 1 burst-size 1
+asdm image disk0:/asdm-634-53.bin
+no asdm history enable
+arp timeout 14400
+global (outside) 1 interface
+nat (inside) 1 access-list everything_but_web
+access-group inside_access_in in interface inside
+access-group outside_access_in in interface outside
+route outside 0.0.0.0 0.0.0.0 76.10.157.65 1
+timeout xlate 3:00:00
+timeout conn 1:00:00 half-closed 0:10:00 udp 0:02:00 icmp 0:00:02
+timeout sunrpc 0:10:00 h323 0:05:00 h225 1:00:00 mgcp 0:05:00 mgcp-pat 0:05:00
+timeout sip 0:30:00 sip_media 0:02:00 sip-invite 0:03:00 sip-disconnect 0:02:00
+timeout sip-provisional-media 0:02:00 uauth 0:05:00 absolute
+timeout tcp-proxy-reassembly 0:01:00
+dynamic-access-policy-record DfltAccessPolicy
+http server enable
+http 0.0.0.0 0.0.0.0 inside
+http 0.0.0.0 0.0.0.0 outside
+no snmp-server location
+no snmp-server contact
+snmp-server enable traps snmp authentication linkup linkdown coldstart
+crypto ipsec transform-set ESP-AES-256-MD5 esp-aes-256 esp-md5-hmac 
+crypto ipsec transform-set ESP-DES-SHA esp-des esp-sha-hmac 
+crypto ipsec transform-set ESP-3DES-SHA esp-3des esp-sha-hmac 
+crypto ipsec transform-set ESP-DES-MD5 esp-des esp-md5-hmac 
+crypto ipsec transform-set ESP-AES-192-MD5 esp-aes-192 esp-md5-hmac 
+crypto ipsec transform-set ESP-3DES-MD5 esp-3des esp-md5-hmac 
+crypto ipsec transform-set ESP-AES-256-SHA esp-aes-256 esp-sha-hmac 
+crypto ipsec transform-set ESP-AES-192-SHA esp-aes-192 esp-sha-hmac 
+crypto ipsec transform-set ESP-AES-128-MD5 esp-aes esp-md5-hmac 
+crypto ipsec transform-set ESP-AES-128-SHA esp-aes esp-sha-hmac 
+crypto ipsec security-association lifetime seconds 28800
+crypto ipsec security-association lifetime kilobytes 4608000
+crypto map outside_map 1 set pfs group1
+crypto map outside_map 1 set peer 76.10.157.74 
+crypto map outside_map 1 set transform-set ESP-3DES-SHA
+crypto map outside_map1 1 match address outside_cryptomap
+crypto map outside_map1 1 set pfs group5
+crypto map outside_map1 1 set peer 76.10.157.74 
+crypto map outside_map1 1 set transform-set ESP-AES-128-SHA ESP-AES-128-MD5 ESP-AES-192-SHA ESP-AES-192-MD5 ESP-AES-256-SHA ESP-AES-256-MD5 ESP-3DES-SHA ESP-3DES-MD5 ESP-DES-SHA ESP-DES-MD5
+crypto map outside_map1 interface outside
+crypto isakmp enable inside
+crypto isakmp enable outside
+crypto isakmp policy 3
+ authentication pre-share
+ encryption aes
+ hash sha
+ group 5
+ lifetime 86400
+crypto isakmp policy 5
+ authentication pre-share
+ encryption 3des
+ hash sha
+ group 2
+ lifetime 86400
+crypto isakmp policy 10
+ authentication pre-share
+ encryption des
+ hash sha
+ group 2
+ lifetime 86400
+crypto isakmp policy 30
+ authentication pre-share
+ encryption aes
+ hash sha
+ group 2
+ lifetime 86400
+crypto isakmp policy 65535
+ authentication pre-share
+ encryption 3des
+ hash sha
+ group 2
+ lifetime 86400
+crypto isakmp disconnect-notify
+telnet timeout 5
+ssh timeout 5
+console timeout 0
+dhcpd auto_config outside
+!
+dhcpd address 192.168.77.5-192.168.77.36 inside
+dhcpd dns 193.110.157.136 interface inside
+dhcpd enable inside
+!
+
+threat-detection basic-threat
+threat-detection statistics access-list
+no threat-detection statistics tcp-intercept
+webvpn
+group-policy DfltGrpPolicy attributes
+ vpn-tunnel-protocol IPSec 
+tunnel-group 76.10.157.74 type ipsec-l2l
+tunnel-group 76.10.157.74 ipsec-attributes
+ pre-shared-key *
+!
+class-map inspection_default
+ match default-inspection-traffic
+!
+!
+policy-map type inspect dns preset_dns_map
+ parameters
+  message-length maximum 512
+policy-map global_policy
+ class inspection_default
+  inspect dns preset_dns_map 
+  inspect ftp 
+  inspect h323 h225 
+  inspect h323 ras 
+  inspect netbios 
+  inspect rsh 
+  inspect rtsp 
+  inspect skinny  
+  inspect esmtp 
+  inspect sqlnet 
+  inspect sunrpc 
+  inspect tftp 
+  inspect sip  
+  inspect xdmcp 
+  inspect icmp 
+  inspect icmp error 
+!
+service-policy global_policy global
+prompt hostname context 
+Cryptochecksum:086c8d61c7e646bb3ee39baba03ebc72
+: end
+asdm image disk0:/asdm-634-53.bin
+no asdm history enable
+
+</pre>
