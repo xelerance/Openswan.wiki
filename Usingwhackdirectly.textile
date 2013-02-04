@@ -1,0 +1,19 @@
+h1. UsingWhackDirectly
+
+Here is an example of using an embedded device on serial console with klips and eth0. This firmware has all ipsec binaries located in /bin/ and has a softlink from /etc/ipsec.secrets into /var/ (which is a ramfs mount)
+
+It's a nommu system, so no real fork() so we use no helpers. This is for a connection with PSK "test" between 76.10.157.76 and 76.10.157.69
+
+<pre>
+cd /bin
+pluto --nhelpers 0 --nofork &
+tncfg --attach --virtual ipsec0 --physical eth0
+ifconfig eth0 76.10.157.76 netmask 255.255.255.240 broadcast 76.10.157.79 up
+ifconfig ipsec0 76.10.157.76 netmask 255.255.255.240 broadcast 76.10.157.79 up
+echo '76.10.157.76 76.10.157.69: PSK "test"' > /var/ipsec.secrets
+whack --listen
+whack --name test --ipv4 --psk --host 76.10.157.76  --to --host 76.10.157.69
+whack --debug-all
+# if you want to be initiator and not responder, initiate with line below
+whack --initiate --name test
+</pre>
