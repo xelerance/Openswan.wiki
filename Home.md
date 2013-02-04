@@ -42,7 +42,7 @@
 
 [[Juniper netscreen interop]]
 
-[[Amazon_EC2_example]]
+[[Amazon EC2 example]]
 
 [[Openswan hacks and other interop tweaks]]
 
