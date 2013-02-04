@@ -1,4 +1,4 @@
-**Quicklinks**
+*Quicklinks*
 
 [[Security and Vulnerability information]]
 
@@ -6,7 +6,7 @@
 
 [[Commercial Support]]
 
-**Building and installing Openswan**
+*Building and installing Openswan*
 
 [[Building and installing Debian/Ubuntu packages from source]]
 
@@ -18,11 +18,11 @@
 
 [[Building and Installing for Fedora/Centos/RHEL systems]]
 
-**UML Openswan automated testing**
+*UML Openswan automated testing*
 
 [[Testing]]
 
-**Developer information on Openswan internals**
+*Developer information on Openswan internals*
 
 [[ Cross compiling ]]
 
@@ -32,11 +32,11 @@
 
 [[ Code design and explanations ]]
 
-**Standard configurations**
+*Standard configurations*
 
 [[L2TP/IPsec configuration using openswan and xl2tpd]]
 
-**Interoperability configurations**
+*Interoperability configurations*
 
 [[Connecting to the CheckPoint VPN-1 NG65 firewall]]
 
