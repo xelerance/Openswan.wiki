@@ -1,0 +1,60 @@
+h1. Juniper netscreen interop
+
+contributed by Ryan Waldron <ryanw@phxx.com>
+
+Juniper end point:
+
+<pre>
+set ike gateway "GW-01" address <Your SM IP Here> Main outgoing-zone "V1-Untrust" preshare "Your PSK Here" proposal "pre-g2-3des-md5"
+set ike respond-bad-spi 1
+set ike ikev2 ike-sa-soft-lifetime 60
+unset ike ikeid-enumeration
+unset ike dos-protection
+unset ipsec access-session enable
+set ipsec access-session maximum 5000
+set ipsec access-session upper-threshold 0
+set ipsec access-session lower-threshold 0
+set ipsec access-session dead-p2-sa-timeout 0
+unset ipsec access-session log-error
+unset ipsec access-session info-exch-connected
+unset ipsec access-session use-error-log
+set vpn "VPN-01" gateway "GW-01" no-replay tunnel idletime 0 proposal "g2-esp-3des-md5"
+set vrouter "untrust-vr"
+exit
+set vrouter "trust-vr"
+exit
+set url protocol websense
+exit
+set policy id 58 from "V1-Trust" to "V1-Untrust" "10.10.0.0/24" "172.16.0.0/16-VPN-01" "ANY" tunnel vpn "VPN-01" id 0x23 pair-policy 57 log
+set policy id 58
+set log session-init
+exit
+set policy id 57 from "V1-Untrust" to "V1-Trust" "172.16.0.0/16-VPN-01" "10.10.0.0/24" "ANY" tunnel vpn "VPN-01" id 0x23 pair-policy 58 log
+set policy id 57
+set log session-init
+exit
+</pre>
+
+Openswan endpoint:
+
+/etc/ipsec.conf:
+
+<pre>
+conn NetScreen
+        ike=3des-md5
+        esp=3des-md5
+        authby=secret
+        keyingtries=0
+        left=<Juniper IP Here>
+        leftsubnet=<Remote Subnet Here>
+        leftnexthop=%defaultroute
+        right=<SW IP Here>
+        rightsubnet=<Local Subnet Here>
+        rightnexthop=%defaultroute
+        compress=no
+        auto=start
+</pre>
+
+/etc/ipsec.secrets:
+
+<Juniper IP Here> <SW IP Here> : PSK "Your PSK Here"
