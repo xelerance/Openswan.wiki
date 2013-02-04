@@ -1,4 +1,4 @@
-# Commercial Support
+h1. Commercial Support
 
 The following parties offer commercial support for Openswan.
 
