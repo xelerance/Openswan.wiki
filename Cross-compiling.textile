@@ -1,0 +1,17 @@
+h1.  Cross compiling 
+
+See Makefile.inc and CROSSCOMPILING.sh on how to cross compile openswan.
+
+You will need a libgmp cross compiled as well before you try to cross compile openswan.
+
+h1. BLTF binaries
+
+Some ARM cross compiles use a non-elf binary format. Instead they use the BLFT format. For more information see http://www.uclinux.org/bFLT/
+
+Particularly note that you cannot really run _elf2flt_ on a binary later to convert it from ELF to BLFT.  it doesn't work that way.  Normally a flat file is created by having the compiler invoke elf2flt in the right way.
+
+Usually,  a correctly made toolchain will take a link time argument of -Wl,-elf2flt to tell it to make flat executables.  You can add this to your LDFLAGS or CFLAGS or USERCOMPILE to get it there for the link. 
+
+If you toolchain doesn't understand this option,  then you can manually make it understand it. _elf2flt_ comes with script called _ld-elf2flt_ . _*ld_ in the compiler is renamed to "*ld.real" and ld-elf2flt is put in it's place.  This way it can make sure the binaries are created correctly.
+
+Trying to run elf2flt post linking results in broken binaries due to bad or no relocations and other things.  If you look through ld-elf2flt you can see that it is no trivial process :-)
