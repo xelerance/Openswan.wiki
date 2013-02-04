@@ -1,0 +1,243 @@
+h1. Juniper NAT-IPsec hack 
+
+H1. Example Juniper deployment:
+
+[192.168.1.1 OSW a.b.c.d] ==== internet ==== [e.f.g.h JUNIPER 10.1.2.3] 10.1.2.7/32   172.16.0.0/24
+
+The idea here is that Multiple clients using 192.168.1.1 can connect with Juniper, and they will get a manually assigned fake IP from the range 10.1.2.0.24. In this example 10.1.2.7 is the assigned NATed IP from the Juniper administrator. Juniper will require you to configure openswan with:
+
+<pre>
+conn osw-juniper
+     left=a.b.c.d
+     leftsubnet=192.168.1.1/32
+     right=e.f.g.h
+     rightsubnet=10.1.2.7/32
+     [...]
+</pre>
+
+Communication from 172.16.0.0/24 will get NATed to 10.1.2.7 and send over the tunnel back.
+
+However, when you send a packet over this tunnel the received ESP reply packet is dropped. With NETKEY you cannot really debug this, since it does not provide debugging information. If you enable klipsdebugging using:
+
+<pre>
+ipsec klipsdebug --all
+</pre>
+
+and then send a few packets over the tunnel, and run _dmesg_ you will see the problem:
+
+<pre>
+klips_debug:ipsec_rcv: SA:esp.9bee4836@e.f.g.h, inner tunnel policy [10.1.2.7/32 -> 192.168.1.0/24] does not agree with pkt content
+klips_debug:   IP: ihl:20 ver:4 tos:0 tlen:60 id:29939 frag_off:0 ttl:123 proto:1 (ICMP) chk:50169 saddr:172.16.0.1 daddr:10.1.2.7 
+</pre>
+
+
+This is not a documentation error, they indeed send a packet with destination *their own NATed IP* back to your network. Of course openswan determines this does not fall within the tunnel policy (192.168.1.1/32 - 10.1.2.7/32) and it will DROP the packet. This is in accordance to RFC 2401 Section 5 stating _"If no policy is found in the SPD that matches the packet (for either inbound or outbound traffic), the packet MUST be discarded"_ . 
+
+Various ways of trying to match the tunnel policies to these packets the Juniper will send fail. Without the above listed _left=_ , _right=_ , _leftsubnet=_ , _rightsubnet=_ policies, the tunnel will never establish.
+The reason for this is that multiple customers on 192.168.1.1 can now be accessed by the Juniper via assigned NAT IPs, in this case 10.1.2.7.
+
+h1. Hacking matching Juniper bogus policies
+
+This example uses KLIPS, though the same could be done with NETKEY using the _ip xfrm pol_ command (anyone?) It also assumes eth0 is your external IP that is used for building the tunnel and eth1 is the interface binding your 192.168.1.1 IP address. First, we need to actually listen for the assigned NATed IP on the same interface where our real internal IP lives
+
+<pre>
+ifconfig eth1:1 10.1.2.7/24
+</pre>
+
+Next we need to send all reply packets for 10.1.2.7 back into the tunnel. In this case 172.16.0.1. this could be more then one network, depending on the what networks are behind the Juniper that need to talk to you.
+
+<pre>
+route add 172.16.0.1 dev ipsec0
+</pre>
+
+Next we need to disable the tunnel policy check. This is *VERY BAD*. If possible, use firewall rules to contain it. One would expect the rules we will add later on would ensure this is not needed, but in our tests, we had to have this here. Please do test it without this. Also note that if you restart openswan, the ipsec.ko module might get reloaded, and this setting it lost. (but we will later put this in an updown script to ensure it persists)
+
+<pre>
+sysctl net.ipsec.inbound_policy_check=0                                    
+</pre>
+
+Now we are ready to inject the bogus Juniper policy:
+
+<pre>
+said=`ipsec eroute | grep 192.168.1.1 | awk '{ print $6;}'`
+ipsec eroute --add --eraf inet --src 10.1.2.7/32 --dst 172.16.0.1/32 --said $said
+</pre>
+
+We're almost there. There is still one hole to poke. The rp_filter mechanism does not like that this new fake NATed IP appears out of nowhere. To see these martian packets, configure logging via /etc/sysctl.conf:
+
+<pre>
+# /etc/sysctl.conf
+net.ipv4.conf.all.log_martians = 1
+net.ipv4.conf.default.log_martians = 1
+</pre>
+
+For the kernel to use the updated /etc/sysctl.conf file, run:
+
+<pre>
+sysctl -p
+</pre>
+
+Now, you will see the martians that "appear" out of nowhere:
+
+<pre>
+[75414.010186] martian source 10.1.2.7 from 172.16.0.1, on dev ipsec0
+[75414.010186] ll header: 00:1e:c9:b0:cd:48:00:0c:db:6e:3d:40:08:00
+</pre>
+
+
+Unfortunately, there is something weird with rp_filter. Even when you disable it fully in _sysctl.conf_ , it somehow turns itself on. Worse, even disabling it on the interface you want is not enough. You have to disable it in the special _all_ and _default_ settings too. But not just at bootup. It will have to get redone at times - we have no idea why. To most reliable way to disable the rp_filter and avoid martians is:
+
+<pre>
+ls /proc/sys/net/ipv4/conf/*/rp_filter | xargs -n1 -i{} sh -c 'echo 0 > {}'
+</pre>
+
+Now it should be possible to ping the remove NAT IP:
+
+<pre>
+ping -I 192.168.1.1 10.1.2.7
+</pre>
+
+Since the 172.16.0.0/16 network is behind NAT at the Juniper end, we cannot reach it. But now their end should be able to reach 192.168.1.1,
+which will then properly use the weirdo NAT IP proxied on both ends of this frankentunnel.
+
+h1. Automating the hack
+
+To automate this hack, a separate _updown script is needed that calls the hackery. Copy the stock _updown.klips file. This file usually lives in /usr/ for package based openswans and /usr/local for manual source installs
+
+<pre>
+cp /usr/local/lib/ipsec/_updown.klips /root/_updown.klips
+</pre>
+
+Then edit this script. We are showing the diffs from the original below:
+
+<pre>
+--- /usr/local/lib/ipsec/_updown.klips	2010-10-13 16:44:01.742885187 -0400
++++ /root/_updown.klips	2010-10-20 17:24:46.111759612 -0400
+@@ -546,6 +546,9 @@
+ route-host:*|route-client:*)
+ 	# connection to me or my client subnet being routed
+ 	uproute
++	# give the SA some time to form...
++	sleep 3
++	/root/updown.fix
+ 	;;
+ unroute-host:*|unroute-client:*)
+ 	# connection to me or my client subnet being unrouted
+</pre>
+
+Now add the following to your conn definition:
+
+<pre>
+leftupdown=/root/_updown.klips
+</pre>
+
+The updown.fix contains are actual hack. Make sure this file is executable. 
+But there are some more complications. If it has been rekeyed, then we need to remove the hacks pointing to the old SA ID and point them to the new SA ID.
+
+<pre>
+#!/bin/sh
+# /root/updown.fix
+
+ls /proc/sys/net/ipv4/conf/*/rp_filter | xargs -n1 -i{} sh -c 'echo 0 > {}'
+sysctl net.ipsec.inbound_policy_check=0                                    
+ifconfig eth1:1 10.1.2.7/24
+route add 172.16.0.1 dev ipsec0
+#delete possible old ones for rekey
+ipsec eroute --del --eraf inet --src 10.1.2.7/32 --dst 172.16.0.1/32 
+# get new SA to bind additional "bogus" policies to.
+said=`ipsec eroute | grep 192.168.1.1 | awk '{ print $6;}'`
+echo $said | grep tun > /dev/null
+RETVAL=$?
+if [ $RETVAL -eq 0 ]; then
+	ipsec eroute --add --eraf inet --src 10.1.2.7/32 --dst 172.16.0.1/32 --said $said
+fi
+</pre>
+
+Now you can start the tunnel using:
+
+<pre>
+ipsec auto --up osw-juniper
+</pre>
+
+You should see two eroutes. The _real_ and the _bogus_ policy:
+
+<pre>
+gbapp4:~# ipsec eroute
+0          10.1.2.7/32        -> 172.16.0.1/32      => tun0x100b@200.38.105.56
+0          192.168.1.11/32    -> 10.1.2.7/32        => tun0x100b@200.38.105.56
+</pre>
+
+For each fake policy (eg each IP Juniper uses to contact your 192.168.1.1 via the special 10.1.2.7 NATed IP) you need an eroute. You might be able  to consolidate those using a /24 policy.
+
+h1. Rekey problem
+
+The problem of hacking these additional policies, is that _pluto_ is unaware of these. This means that when either end rekeys, the SA ID changes, but the fake policy is not updated:
+
+<pre>
+gbapp4:~# ipsec eroute
+0          10.1.2.7/32        -> 172.16.0.1/32      => tun0x100b@200.38.105.56
+0          192.168.1.11/32    -> 10.1.2.7/32        => tun0x100c@200.38.105.56
+</pre>
+
+So what we need to do, is to ensure that our updown.fix script is run on every rekey. The easiest way to do that is to make sure we always
+rekey before the other end does. For instance, you can rekey every 15 minutes using a cronjob:
+
+<pre>
+1,16,31,46 * * * * /root/openswan-juniperhack.fix
+</pre>
+
+that contains:
+
+<pre>
+#!/bin/sh
+
+ipsec auto --up osw-juniper > /dev/null 2>/dev/null
+/root/updown.fix > /dev/null 2>/dev/null
+</pre>
+
+Be sure to use the /dev/null redirect to avoid getting an email every 15 minutes. 
+
+This also does not solve the case where the other end unexpectedly restarts or rekeys (and a 15 minute downtime would happen)
+
+
+So a better alternative, is this ugly but simple hack:
+
+<pre>
+diff --git a/programs/pluto/ikev1.c b/programs/pluto/ikev1.c
+index 41fe48d..2e00e10 100644
+--- a/programs/pluto/ikev1.c
++++ b/programs/pluto/ikev1.c
+@@ -2153,6 +2153,7 @@ complete_v1_state_transition(struct msg_digest **mdp, stf_
+                if(IS_IPSEC_SA_ESTABLISHED(st->st_state))
+                {
+                    fmt_ipsec_sa_established(st, sadetails, sizeof(sadetails));
++                   system("/root/updown.fix");
+ 
+                } else if(IS_ISAKMP_SA_ESTABLISHED(st->st_state)
+                      && !st->hidden_variables.st_logged_p1algos) {
+</pre>
+
+This will ensure updown.fix is called whenever a phase2 is established, whether from your rekey or the remote's rekey/restart.
+
+
+
+h1. auto=start issue
+
+It also seems that the flow of these hacks do not work when using _auto=start_ , so you will have to use _auto=add_ and then
+hack the /etc/init.d/ipsec script to run  /root/openswan-juniperhack.fix after starting the daemon (sleep for a second or 3 to ensure that pluto is listening and the conn has been loaded)
+
+h1. Conclusion
+
+This is a really awful bad hack. It should not be needed and Juniper should not design their devices to require blatant IPsec policy violations.An alternative solution suing SAref tracking as build into openswan is a much more elegant solution.
+
+* Add example when using NETKEY
+* Double check to see if the ssyctl to disable *all* policy checks is really needed
+* See if we can add an option to launch a custom script on successfull rekey (or launch updown with a "rekey" parameter)
+* See if we can add an option to automate inserting the bogus policies
+* See if the Juniper can be configured more sanely to avoid needing this hack
+
+You might be tempted to use passthrough connections, but these won't work because they will actually bypass the encryption.
+
+We also noticed that encrypted ICMP packets from a.b.c.d to e.f.g.h were send from the Juniper. You might be tempted to try and make these work with another fake policy, but think again! These are the gateway IP's themselves, and you would implode the tunnel if you tried it. It is just another bug from Juniper to send these keepalive ICMP's that violate the tunnel policy.
+
+This solution was hacked up by Paul Wouters <paul@xelerance.com>
