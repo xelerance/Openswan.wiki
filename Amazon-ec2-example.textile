@@ -54,7 +54,7 @@ ifconfig eth0:elastic 184.1.2.3
 ip route add 193.110.157.131/32 src 184.1.2.3/32 dev eth0
 </pre>
 
-You should put these two lines somewhere in the startup scripts. On Debian/Ubuntu that would be /etc/network/interfaces or /etc/rc.local. If you need your amazon endpoint to talk to a subnet instead of a host, the same configuration as above applies, except you add the rightsubnet= line, and you change the ip route add line to use the subnet instead of the remote host IP.
+You should put these two lines somewhere in the startup scripts. On Debian/Ubuntu that would be /etc/network/interfaces or /etc/rc.local. If you need your amazon endpoint to talk to a subnet instead of a host, the same configuration as above applies, except you add the rightsubnet= line, and you change the ip route add line to use the subnet instead of the remote host IP. Due to "bug #1295":https://bugs.openswan.org/issues/1295, if you use rightsubnets= (note the *s*) you have to also ensure you have leftsubnet=184.1.2.3/32 on the Amazon side.
 
 h2. remote endpoint config
 
