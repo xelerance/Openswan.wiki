@@ -32,6 +32,8 @@
 
 [[ Code design and explanations ]]
 
+[[CVE Workbench Policy]]
+
 *Standard configurations*
 
 [[L2TP/IPsec configuration using openswan and xl2tpd]]
