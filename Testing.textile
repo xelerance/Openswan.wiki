@@ -22,6 +22,8 @@ h2. Quick Start
     make check
 </pre>
 
+[[Prerequisites]]
+
 That's it! You're running the tests!
 
 bq. When using virt-manager, do not select "debian" or "rhel", but a recent "fedora", so the disk image is added using *virtual IO*, as the root image inside expects /dev/vda and not /dev/hda. To avoid having to hack the silly udev persistent network rules, you might want to add the ethernet with this specific mac address: *52:54:00:63:7f:eb*
