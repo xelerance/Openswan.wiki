@@ -89,14 +89,14 @@ or if building a SAref+OCF kernel
 git checkout Ubuntu-3.2.0-33.52 -b saref+ocf
 </pre>
 
-h2. Optain SAref patches from OpenSwan FTP
+h2. Optain SAref patches from OpenSwan HTTP server
 
-*Note*: If building an Ubuntu kernel older than 3.2.0-36.56, use the "-pre-0c9f79be295c99ac7e4b569ca493d75fdcc19e4e" flavor of the patches which are also available on the FTP server.
+*Note*: If building an Ubuntu kernel older than 3.2.0-36.56, use the "-pre-0c9f79be295c99ac7e4b569ca493d75fdcc19e4e" flavor of the patches which are also available on the HTTP server.
 
 <pre>
 cd /tmp/
-wget ftp://ftp.openswan.org/openswan/patches/3.2.0/0001-SAREF-add-support-for-SA-selection-through-sendmsg.patch
-wget ftp://ftp.openswan.org/openswan/patches/3.2.0/0002-SAREF-implement-IP_IPSEC_BINDREF.patch
+wget https://download.openswan.org/openswan/patches/3.2.0/0001-SAREF-add-support-for-SA-selection-through-sendmsg.patch
+wget https://download.openswan.org/openswan/patches/3.2.0/0002-SAREF-implement-IP_IPSEC_BINDREF.patch
 </pre>
 
 The above 2 patches should be included in OpenSwan 2.6.39 and later.
@@ -355,7 +355,7 @@ h2. Build the IPsec module deb package (aka "kmod" package)
 
 *TODO*: review and refresh if needed.
 
-*important note*: optionally, instead of building the "kmod" package individually, +installing+ the dkms-module will build the kmod module automatically on your behalf (which is useful in the event the pre-made deb binary package from Xelerance for the version of Openswan you needs is not readily available on the Xelerance FTP server). Quoting LetoTo:
+*important note*: optionally, instead of building the "kmod" package individually, +installing+ the dkms-module will build the kmod module automatically on your behalf (which is useful in the event the pre-made deb binary package from Xelerance for the version of Openswan you needs is not readily available on the Xelerance HTTP server). Quoting LetoTo:
 
 <pre>
 (dkms-module package is a method for  shipping/recompiling kernel modules that work on custom kernels, as opposed to kmod- packages)
@@ -369,12 +369,12 @@ To build the dkms-package see this page in the Wiki:
 
 or proceed with building the IPsec module deb "kmod" package ... 
 
-Get the openswan-modules-source from the FTP :
+Get the openswan-modules-source from the HTTP server :
 
 <pre>
 export RELEASE="2.6.33"
 export DEBIAN_VER=$(echo $RELEASE | sed -e "s/\([0-9]\{1,3\}\)\.\([0-9]\{1,3\}\)\.\([0-9]\{1,3\}\)\(.*\)/\1.\2.\3~\4/" -e "s/~$//")
-cd /tmp && wget ftp://ftp.openswan.org/openswan/binaries/ubuntu/openswan-modules-source_${DEBIAN_VER}-1xelerance1_all.deb
+cd /tmp && wget https://download.openswan.org/openswan/binaries/ubuntu/openswan-modules-source_${DEBIAN_VER}-1xelerance1_all.deb
 dpkg -i /tmp/openswan-modules-source_${DEBIAN_VER}-1xelerance1_all.deb
 </pre>
 
