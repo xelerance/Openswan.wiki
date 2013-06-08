@@ -1,6 +1,6 @@
 h1. Ubuntu Precise Kernel patching and packaging
 
-This guide documents the patching and packaging process of an official Ubuntu kernel including custom patches for SAref support. The base kernel version is from Ubuntu Lucid 10.04 LTS.
+This guide documents the patching and packaging process of an official Ubuntu kernel including custom patches for SAref support. The base kernel version is from Ubuntu Lucid 12.04 LTS.
 Prerequisites
 
 h2. Install the "build" dependencies
