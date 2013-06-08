@@ -98,9 +98,9 @@ export RELEASE="2.6.35dr1"
 
 <pre>
 export OPENSWAN_DIR="/vol/openswan-debs"
-export FTP_PATH=$(echo $RELEASE | awk '{ if ($1 ~ "rc") print "testing"; else if ($1 ~ "dr") print "development";}')
+export HTTP_PATH=$(echo $RELEASE | awk '{ if ($1 ~ "rc") print "testing"; else if ($1 ~ "dr") print "development";}')
 mkdir -p $OPENSWAN_DIR ; cd $OPENSWAN_DIR
-wget ftp://ftp.openswan.org/openswan/$FTP_PATH/openswan-$RELEASE.tar.gz{,.asc}
+wget https://download.openswan.org/openswan/$HTTP_PATH/openswan-$RELEASE.tar.gz{,.asc}
 gpg --verify openswan-$RELEASE.tar.gz.asc && tar -xf openswan-$RELEASE.tar.gz
 </pre>
 
@@ -383,7 +383,7 @@ Test the new kernel by rebooting into it.
 
 h2. Build the IPsec module deb package (aka "kmod" package)
 
-*important note*: optionally, instead of building the "kmod" package individually, +installing+ the dkms-module will build the kmod module automatically on your behalf (which is useful in the event the pre-made deb binary package from Xelerance for the version of Openswan you needs is not readily available on the Xelerance FTP server). Quoting LetoTo:
+*important note*: optionally, instead of building the "kmod" package individually, +installing+ the dkms-module will build the kmod module automatically on your behalf (which is useful in the event the pre-made deb binary package from Xelerance for the version of Openswan you needs is not readily available on the Xelerance HTTP server). Quoting LetoTo:
 
 <pre>
 (dkms-module package is a method for  shipping/recompiling kernel modules that work on custom kernels, as opposed to kmod- packages)
