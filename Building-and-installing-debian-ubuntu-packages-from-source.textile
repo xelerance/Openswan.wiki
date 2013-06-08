@@ -23,7 +23,7 @@ export DEBIAN_VER=$(echo $RELEASE | sed -e "s/\([0-9]\{1,3\}\)\.\([0-9]\{1,3\}\)
 export REMOTE_PATH=$(echo $RELEASE | awk '{ if ($1 ~ "rc") print "testing"; else if ($1 ~ "dr") print "development";}')
 export OPENSWAN_DIR="/tmp/openswan-debs"
 mkdir -p $OPENSWAN_DIR ; cd $OPENSWAN_DIR
-wget http://ftp.openswan.org/openswan/$REMOTE_PATH/openswan-$RELEASE.tar.gz{,.asc}
+wget https://download.openswan.org/openswan/$REMOTE_PATH/openswan-$RELEASE.tar.gz{,.asc}
 gpg --verify openswan-$RELEASE.tar.gz.asc && tar -xf openswan-$RELEASE.tar.gz
 mv openswan{-$RELEASE,_$DEBIAN_VER.orig}.tar.gz
 cd openswan-$RELEASE
