@@ -1,6 +1,6 @@
 h1. Amazon EC2
 
-When using Amazon EC2 your instance is getting a random internal IP address that changes every time you reboot. If you want to make your instance reachable on a static IP, you request what Amazon calls an "elastic IP". What happens is that Amazon forwards traffic for that "elastic IP" to your instance, and traffic from your instance is source-NATed on the way out. On top of this, the Amazon internal cloud does not route IPsec packets that use the ESP protocol. So you need to force NAT-Traversal encapsulation.
+When using Amazon EC2 your instance is getting a random internal IP address that changes every time you reboot. If you want to make your instance reachable on a static IP, you request what Amazon calls an "elastic IP". What happens is that Amazon forwards traffic for that "elastic IP" to your instance, and traffic from your instance is source-NATed on the way out. On top of this, the Amazon internal cloud does not route IPsec packets that use the ESP protocol. So you need to force NAT-Traversal encapsulation. Another way is to switch from EC2 to VPC as the ESP protocol is allowed inbound and outbound there (see page 4 of this "unofficial document":http://www.cohesiveft.com/dnld/VNS3_3.0.1_VPC_2013.pdf).
 
 A lot of the stock Amazon EC2 instance images have older openswan versions that have bugs related to NETKEY. Be sure to run a modern openswan,
 preferably 2.6.32 or up. If your tunnel fails to work with no obvious error, check "ip xfrm state". If you see "mode transport" then your
