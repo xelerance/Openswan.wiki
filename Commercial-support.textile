@@ -1,5 +1,3 @@
-h1. Commercial Support
-
 The following parties offer commercial support for Openswan.
 
 * Xelerance (http://www.xelerance.com/) Contact: sales@xelerance.com
