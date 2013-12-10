@@ -2,7 +2,7 @@ h1. Building and Installing for DebianUbuntu systems
 
 Official Debian packages for openswan are built by Rene Mayrhofer and Harald Jenny and they are regularly imported into Ubuntu.
 
-To rebuild an openswan Debian package add a file _openswan-srv_ containing the line:
+To rebuild an openswan Debian package add a file _openswan-srv.list_ containing the line:
 *deb-src http://ftp.debian.org/debian/ sid main*
 to your _/etc/apt/sources.list.d_ directory, then call "apt-get update" and finally use "apt-get source openswan" to download the Debian source.
 
