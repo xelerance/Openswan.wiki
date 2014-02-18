@@ -32,6 +32,7 @@ cd openswan-$RELEASE
 h2. Set custom build variables (optional)
 
 Example :
+
 <pre>
 cat << EOF >> Makefile.inc.local
 HAVE_STATSD=true
@@ -68,6 +69,7 @@ sed -i '/\* Update to / a\   - SAref support enabled\n   - MAST support enabled\
 </pre>
 
 or manually :
+
 <pre>
 vim debian/changelog
 </pre>
