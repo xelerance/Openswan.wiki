@@ -32,6 +32,16 @@ h3. the core structs
 - [[struct end]]
 - [[stf_status]]
 
+h3. debug
+
+h4.  force pluto to handle crypto "inline" rather than in forked processes
+
+- --nhelpers 0
+
+h4. make pluto run in foreground (no daemon fork):
+
+- --nofork
+
 h2. IETF specifications and pluto defines
 
 - include/ietf_constants.h and lib/libopenswan/constants.c
