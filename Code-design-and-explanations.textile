@@ -43,11 +43,25 @@ bc. nhelpers=0
 
 h4.  add a delay in crypto processing to help with debugging
 
-- compile state define:  @PLUTO_CRYPTO_HELPER_DEBUG@
+- compile stage define:  @PLUTO_CRYPTO_HELPER_DEBUG@
 
 h4. make pluto run in foreground (no daemon fork):
 
 - @pluto --nofork@
+
+h3. pluto startup
+
+- The init script is created from @setup@ (programs/setup/setup.in)
+- Some other scripts involved:
+    - @_realsetup@ (called by setup; calls  @_plutorun@)
+    - @_plutorun@ (calls @_plutoload@)
+    - @_plutoload@ (calls @pluto@)
+
+h4. init file
+
+- the init file is @/etc/ipsec.conf@
+- it is NOT read on startup by pluto
+- some of the above startup scripts run a program that reads it, and then send the config, piece by piece, to pluto via a command called @whack@.
 
 h2. IETF specifications and pluto defines
 
