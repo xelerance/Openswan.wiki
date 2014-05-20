@@ -54,8 +54,8 @@ h3. pluto startup
 - The init script is created from @setup@ (programs/setup/setup.in)
 - Some other scripts involved:
     - @_realsetup@ (called by setup; calls  @_plutorun@)
-    - @_plutorun@ (calls @_plutoload@)
-    - @_plutoload@ (calls @pluto@)
+    - @_plutorun@ (launches pluto and calls @_plutoload@)
+    - @_plutoload@ (loads the init file by calling ipsec addconn which calls whack on each connection)
 
 h4. init file
 
