@@ -37,6 +37,9 @@ h3. debug
 h4.  force pluto to handle crypto "inline" rather than in forked processes
 
 - @pluto --nhelpers 0@
+- do this by adding in @[setup]@ section of /etc/ipsec.conf:
+
+bc. nhelpers=0
 
 h4.  add a delay in crypto processing to help with debugging
 
