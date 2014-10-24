@@ -49,3 +49,5 @@
 [[Openswan hacks and other interop tweaks]]
 
 [[Interoperability configuration between OpenSwan and HPUX]]
+
+"OpenSwan Chef Cookbook":https://github.com/wanelo-chef/openswan
