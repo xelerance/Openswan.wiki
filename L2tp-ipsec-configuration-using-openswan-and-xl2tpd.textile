@@ -101,8 +101,8 @@ connect-delay 5000
 And the /etc/ppp/chap-secrets file. Note that you can assign from a pool (the /25 below) or give people a static IP. In this example the static ip is assigned from the range 10.254.253.1-127. Note that this range is OUTSIDE the range specified in xl2tpd above. If you overlap, your static IP will also get assigned randomly by xl2tpd for the pool and would cause a conflict.
 
 <pre>
-# /etc/pp/chap-secrets
-# Secrets for authentication using PAP
+# /etc/ppp/chap-secrets
+# Secrets for authentication using CHAP
 # client        server  secret     IP addresses
 test            *       "test"     10.254.253.128/25
 *               test    "test"     10.254.253.128/25
