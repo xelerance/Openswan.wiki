@@ -1,3 +1,4 @@
+## For Debian and Ubuntu systems
     sudo apt-get install build-essential
     sudo apt-get build-dep openswan
     sudo apt-get install git-core gitk
