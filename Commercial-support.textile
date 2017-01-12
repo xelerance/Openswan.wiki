@@ -8,3 +8,7 @@ The following parties offer consulting for Openswan.
 * No Hats (https://www.nohats.ca/) Contact: Paul Wouters <paul@nohats.ca>
 * Phenome (http://www.phenome.org/) Contact: Antony Antony <antony@phenome.org>
 * Red Hat (http://www.redhat.com/) Contact: Via regular support channels (for openswan on RHEL only)
+
+The following parties offer services related to Openswan:
+
+* Cloud-Bricks (https://www.cloud-bricks.net/) <a href='https://www.cloud-bricks.net/docs/en/Networking/Types%20of%20VPN.html'>VPN Service</a> is based on OpenSwan.
