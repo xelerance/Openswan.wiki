@@ -11,4 +11,4 @@ The following parties offer consulting for Openswan.
 
 The following parties offer services related to Openswan:
 
-* <a href'https://www.cloud-bricks.net/'>Cloud-Bricks</a> (https://www.cloud-bricks.net/) <a href='https://www.cloud-bricks.net/docs/en/Networking/Types%20of%20VPN.html'>VPN Service</a> is based on OpenSwan.
+* <a href='https://www.cloud-bricks.net/'>Cloud-Bricks</a> (https://www.cloud-bricks.net/) <a href='https://www.cloud-bricks.net/docs/en/Networking/Types%20of%20VPN.html'>VPN Service</a> is based on OpenSwan.
