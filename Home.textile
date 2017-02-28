@@ -18,11 +18,9 @@
 
 [[Building and Installing for Fedora/Centos/RHEL systems]]
 
-*Openswan automated testing: unit tests and UserModeLinux and DrTaylorPlumage*
+*UML Openswan automated testing*
 
 [[Testing]]
-[[Unit Testing]]
-[[DrTaylorPlumage]]
 
 *Developer information on Openswan internals*
 
