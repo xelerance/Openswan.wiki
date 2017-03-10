@@ -11,27 +11,27 @@ _It is unfortunately, no longer the case, that the *SWAN naturally interoperate 
     </tr>
     <tr>
        <th>Openswan</th>
-       <tr><a href="RawRSA-HowTo">RawRSA HowTo</a></tr>          <tr></tr>                <tr></tr>           <tr></tr>
+       <td><a href="RawRSA-HowTo">RawRSA HowTo</a></td>          <td></td>                <td></td>           <td></td>
     </tr>
     <tr>
        <th>Openswan-libnsa</th>
-       <tr></tr>          <tr></tr>                <tr></tr>           <tr></tr>
+       <td></td>          <td></td>                <td></td>           <td></td>
     </tr>
     <tr>
        <th>Strongswan</th>
-       <tr></tr>          <tr></tr>                <tr></tr>           <tr></tr>
+       <td></td>          <td></td>                <td></td>           <td></td>
     </tr>
     <tr>
        <th>Libreswan</th>
-       <tr></tr>          <tr></tr>                <tr></tr>           <tr></tr>
+       <td></td>          <td></td>                <td></td>           <td></td>
     </tr>
     <tr>
        <th>VPN-3K</th>
-       <tr></tr>          <tr></tr>                <tr></tr>           <tr></tr>
+       <td></td>          <td></td>                <td></td>           <td></td>
     </tr>
     <tr>
        <th>Fortinet</th>
-       <tr></tr>          <tr></tr>                <tr></tr>           <tr></tr>
+       <td></td>          <td></td>                <td></td>           <td></td>
     </tr>
 </table>
 
