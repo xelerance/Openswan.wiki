@@ -42,6 +42,8 @@
 
 *Interoperability configurations*
 
+[[Interoperability Matrix]]
+
 [[Connecting to the CheckPoint VPN-1 NG65 firewall]]
 
 [[Juniper netscreen interop]]
