@@ -44,6 +44,8 @@
 
 [[Interoperability Matrix]]
 
+[[OpenSwan and SonicWall]]
+
 [[Connecting to the CheckPoint VPN-1 NG65 firewall]]
 
 [[Juniper netscreen interop]]
